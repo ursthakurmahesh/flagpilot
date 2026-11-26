@@ -98,6 +98,6 @@ Flagsmith Edge API, the button changes accordingly, and impressions/clicks are r
 - **Errors are honest:** if the Flagsmith API rejects a call, the server's own message is
   shown verbatim instead of being swallowed.
 - **Limitations:** Flagsmith experimentation is in beta and its win-probability results are
-  computed in the Flagsmith UI from a connected warehouse; FlagPilot sets the experiment up
-  and records local demo events, it does not read back Bayesian results (the results API is
-  not publicly documented as of this build).
+  computed from a connected warehouse; FlagPilot sets the experiment up and records local
+  demo events. The results endpoint (`GET /environments/{key}/experiments/{id}/results/`)
+  is reachable through the client but returns empty results until a warehouse is connected.
