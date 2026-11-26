@@ -35,10 +35,10 @@ test('createMvOption sends percentage allocation', async () => {
 });
 
 test('server rejections surface the server message', async () => {
-  const { fetchImpl } = mockFetch({ 'POST /projects/9/metrics/': { ok: false, status: 400, body: { detail: 'name already exists' } } });
+  const { fetchImpl } = mockFetch({ 'POST /environments/env_key_123/experiment-metrics/': { ok: false, status: 400, body: { detail: 'name already exists' } } });
   const client = new FlagsmithClient({ apiUrl: 'https://api.flagsmith.com/api/v1', apiKey: 'k', fetchImpl });
   await assert.rejects(
-    () => client.createMetric(9, { name: 'm' }),
+    () => client.createMetric('env_key_123', { name: 'm' }),
     (err) => err instanceof FlagsmithApiError && err.status === 400 && /name already exists/.test(err.message),
   );
 });

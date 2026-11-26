@@ -58,20 +58,22 @@ export class FlagsmithClient {
     return this.request('GET', `/projects/${projectId}/features/`);
   }
 
-  createFeature(projectId, { name, description = '', defaultEnabled = false, initialValue = 'control', type = 'FLAG' }) {
-    return this.request('POST', `/projects/${projectId}/features/`, {
+  createFeature(projectId, { name, description = '', defaultEnabled = false, initialValue = 'control', type } = {}) {
+    const payload = {
       name,
       description,
       default_enabled: defaultEnabled,
       initial_value: initialValue,
-      type,
-    });
+    };
+    if (type) payload.type = type; // omitted unless asked: the API's valid choices vary by version
+    return this.request('POST', `/projects/${projectId}/features/`, payload);
   }
 
   // Multivariate options (experiment variants) ----------------------
   createMvOption(projectId, featureId, { stringValue, description = '', defaultPercentageAllocation = 0 }) {
     return this.request('POST', `/projects/${projectId}/features/${featureId}/mv-options/`, {
       type: 'unicode',
+      feature: featureId,
       string_value: stringValue,
       description,
       default_percentage_allocation: defaultPercentageAllocation,
@@ -79,16 +81,38 @@ export class FlagsmithClient {
   }
 
   // Metrics (experimentation beta) -----------------------------------
-  listMetrics(projectId) {
-    return this.request('GET', `/projects/${projectId}/metrics/`);
+  // Experimentation endpoints are environment-scoped: the environment
+  // API key goes in the path, the organisation key stays in the header.
+  // Shapes verified against the Flagsmith OpenAPI schema
+  // ({apiUrl}/swagger.json): Metric needs name + definition; the
+  // aggregation enum is count/sum/mean/occurrence, direction up/down/
+  // informational.
+  // The definition object is versioned; v1 is { version: 1, event: "<event name>" }.
+  listMetrics(envKey) {
+    return this.request('GET', `/environments/${envKey}/metrics/`);
   }
 
-  createMetric(projectId, { name, description = '' }) {
-    return this.request('POST', `/projects/${projectId}/metrics/`, { name, description });
+  createMetric(envKey, { name, description = '', event, aggregation = 'occurrence', direction = 'up' }) {
+    return this.request('POST', `/environments/${envKey}/experiment-metrics/`, {
+      name,
+      description,
+      aggregation,
+      direction,
+      definition: { version: 1, event: event || name },
+    });
   }
 
-  // Experiments (experimentation beta; the MCP server cannot do this) -
-  createExperiment(projectId, payload) {
-    return this.request('POST', `/projects/${projectId}/experiments/`, payload);
+  // Experiments (beta; the MCP server cannot do this) ------------------
+  // Experiment needs feature + name + hypothesis; metrics are linked as
+  // [{ metric: <metric id>, expected_direction: increase|decrease|... }].
+  createExperiment(envKey, { feature, name, hypothesis, metricId, expectedDirection = 'increase', rollout }) {
+    const payload = { feature, name, hypothesis };
+    if (metricId) payload.metrics = [{ metric: metricId, expected_direction: expectedDirection }];
+    if (rollout) payload.experiment_rollout = rollout;
+    return this.request('POST', `/environments/${envKey}/experiments/`, payload);
+  }
+
+  getExperimentResults(envKey, experimentId) {
+    return this.request('GET', `/environments/${envKey}/experiments/${experimentId}/results/`);
   }
 }

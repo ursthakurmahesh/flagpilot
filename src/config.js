@@ -22,6 +22,7 @@ export function missingForApply(config) {
   const missing = [];
   if (!config.flagsmithApiKey) missing.push('FLAGSMITH_API_KEY');
   if (!config.flagsmithProjectId) missing.push('FLAGSMITH_PROJECT_ID');
+  if (!config.envKey) missing.push('FLAGSMITH_ENV_KEY'); // metric/experiment endpoints are environment-scoped
   return missing;
 }
 

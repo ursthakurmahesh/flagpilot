@@ -66,25 +66,37 @@ async function applyPlan(plan) {
   });
 
   console.log('Adding variants...');
+  const mvOptions = [];
   for (const v of plan.variants) {
-    await client.createMvOption(pid, flag.id, {
+    const opt = await client.createMvOption(pid, flag.id, {
       stringValue: v.name,
       description: `${v.percentage}% allocation`,
       defaultPercentageAllocation: v.percentage,
     });
+    mvOptions.push({ id: opt.id, percentage: v.percentage });
   }
 
   console.log('Creating metric...');
-  const metric = await client.createMetric(pid, {
+  const metric = await client.createMetric(config.envKey, {
     name: plan.metricName,
     description: plan.metricDescription,
   });
 
   console.log('Creating experiment (beta API)...');
-  const experiment = await client.createExperiment(pid, {
-    name: plan.description,
+  const experiment = await client.createExperiment(config.envKey, {
     feature: flag.id,
-    metric: metric.id,
+    name: plan.flagName,
+    hypothesis: plan.description,
+    metricId: metric.id,
+    rollout: {
+      enabled: true,
+      rollout_percentage: 100,
+      feature_state_value: { type: 'string', value: plan.variants[0].name },
+      multivariate_feature_state_values: mvOptions.map((o) => ({
+        multivariate_feature_option: o.id,
+        percentage_allocation: o.percentage,
+      })),
+    },
   });
 
   return { flag, metric, experiment };
