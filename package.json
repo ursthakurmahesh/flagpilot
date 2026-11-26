@@ -1,0 +1,19 @@
+{
+  "name": "flagpilot",
+  "version": "0.1.0",
+  "description": "FlagPilot - natural-language experiment setup copilot for Flagsmith",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "flagpilot": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test 'test/*.test.js'",
+    "demo": "node demo-app/server.js"
+  },
+  "license": "MIT",
+  "private": true
+}
